@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Company ChatBot
 
 An internal Retrieval-Augmented Generation (RAG) question-and-answering chatbot designed for streamlined workplace support across **Employees (EMP)**, **Human Resources (HR)**, and **Administrators (ADMIN)**.
@@ -10,10 +11,8 @@ An internal Retrieval-Augmented Generation (RAG) question-and-answering chatbot 
   - **Admin:** Upload/update knowledge base documents, manage user roles, and oversee system settings.
 
 ## Tech Stack
-- **Backend:** Python (Flask / FastAPI)
 - **AI / RAG:** Embeddings, Vector Search, LLM
-- **Database:** SQLite / PostgreSQL
-- **Frontend:** HTML, CSS, JavaScript
+- **Database:** SQLite 
 
 ## Setup & Installation
 
@@ -21,3 +20,7 @@ An internal Retrieval-Augmented Generation (RAG) question-and-answering chatbot 
    ```bash
    git clone [https://github.com/](https://github.com/)<your-username>/<your-repo-name>.git
    cd <your-repo-name>
+=======
+# Company-ChatBot
+Artificial Intelligence / Retrieval-Augmented Generation (RAG) / Enterprise Q&amp;A System.
+>>>>>>> 5426cbd09261d2d290e6bf7dd9f867d3f930fc81
