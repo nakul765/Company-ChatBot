@@ -1,27 +1,21 @@
 
 import pandas as pd
 
-from database.employee_db import (
-    load_employee_records
-)
-
+from database.employee_db import load_employee_records
 from retrieval.embedding_model import EmbeddingModel
-
 from database.vector_db import VectorDatabase
 
 
 EXCLUDED_COLUMNS = {
-    "salary",
-    "phone",
-    "mobile",
     "email",
-    "address",
+    "phone",
     "date_of_birth",
     "dob",
+    "salary",
+    "password",
     "aadhar",
     "aadhaar",
-    "pan",
-    "password"
+    "pan"
 }
 
 
@@ -49,6 +43,26 @@ def convert_records_to_text(df):
     return documents
 
 
+def create_metadata(row, index):
+
+    metadata = {
+        "source": "employee_csv",
+        "record_index": index
+    }
+
+    # Your actual dataset has a role column.
+    if pd.notna(row.get("role")):
+
+        metadata["role"] = str(row["role"]).strip()
+
+    # Your actual dataset has an index column.
+    if pd.notna(row.get("index")):
+
+        metadata["employee_index"] = int(row["index"])
+
+    return metadata
+
+
 def main():
 
     print("\nLoading employee records...")
@@ -57,11 +71,16 @@ def main():
 
     print("Total employee records:", len(df))
 
-    print("\nConverting records into text...")
+    print("\nActual columns:")
+    print(df.columns.tolist())
+
+    print("\nConverting employee records into text...")
 
     documents = convert_records_to_text(df)
 
-    # Initialize embedding model
+    print("Total documents:", len(documents))
+
+    # Generate embeddings
     embedding_model = EmbeddingModel()
 
     print("\nGenerating embeddings...")
@@ -70,50 +89,34 @@ def main():
         documents
     )
 
-    # Generate unique IDs
+    # Generate document IDs
     ids = [
         f"employee_{index}"
         for index in range(len(documents))
     ]
 
-    # Create metadata
-    metadatas = []
+    # Generate metadata
+    print("\nCreating employee metadata...")
 
-    for index, (_, row) in enumerate(df.iterrows()):
+    metadatas = [
 
-        metadata = {
-            "source": "employee_csv",
-            "record_index": index
-        }
+        create_metadata(row, index)
 
-        # Include employee ID if available
-        for column in df.columns:
+        for index, (_, row) in enumerate(df.iterrows())
 
-            if column.lower() in [
-                "employee_id",
-                "employeeid",
-                "emp_id",
-                "empid"
-            ]:
-
-                if pd.notna(row[column]):
-                    metadata["employee_id"] = str(row[column])
-
-                break
-
-        metadatas.append(metadata)
+    ]
 
     # Connect to ChromaDB
     vector_db = VectorDatabase()
 
-    # Remove previous imported employee records
+    print("\nRemoving old employee records...")
+
     vector_db.collection.delete(
         where={"source": "employee_csv"}
     )
 
-    print("\nStoring embeddings in ChromaDB...")
+    print("\nStoring records in ChromaDB...")
 
-    # Store records in batches
     batch_size = 100
 
     for start in range(0, len(documents), batch_size):
@@ -134,6 +137,13 @@ def main():
         vector_db.get_total_documents()
     )
 
+    print("\nSample metadata:")
+
+    for metadata in metadatas[:5]:
+
+        print(metadata)
+
 
 if __name__ == "__main__":
+
     main()
