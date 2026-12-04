@@ -1,159 +1,101 @@
 
-from ollama import chat
-
 from retrieval.query_router import QueryRouter
+from retrieval.rag_retriever import RAGRetriever
+from database.sql_queries import EmployeeSQL
 from memory.conversation_memory import ConversationMemory
+from auth.permissions import Permissions
+
+import ollama
 
 
 class RAGLLM:
 
-    def __init__(self):
-
-        print("Initializing HR AI Chatbot...")
-
-        self.model = "qwen2.5:3b"
+    def __init__(self, user_role="employee"):
 
         self.router = QueryRouter()
+        self.retriever = RAGRetriever()
+        self.sql = EmployeeSQL()
+        self.memory = ConversationMemory()
 
-        self.memory = ConversationMemory(
-            max_messages=10
-        )
+        self.permissions = Permissions()
+        self.user_role = user_role.lower()
 
-        self.system_prompt = """
-You are an intelligent HR Management Assistant.
+        self.model_name = "qwen2.5:3b"
 
-Your responsibilities:
+        print("Company AI system initialized successfully!")
 
-1. Answer employee-related questions using the provided database context.
-2. Never invent employee details.
-3. If the database does not contain the requested information,
-   clearly say that it was not found.
-4. Answer general HR questions using your general knowledge.
-5. Understand follow-up questions using conversation history.
-6. Give simple, clear and professional answers.
+    def generate_answer(self, query):
 
-Always respect the information provided in the context.
-"""
+        route = self.router.route(query)
 
-        print("HR AI Chatbot initialized successfully!")
+        intent = route["intent"]
+        source = route["source"]
+        metadata_filter = route.get("filter")
 
+        # Permission checking
+        if intent == "count_employees":
+            required_permission = "view_employee_count"
 
-    def generate_answer(self, user_query):
+        elif intent == "role_search":
+            required_permission = "search_employees"
 
-        # Step 1: Understand and route the question
-        result = self.router.route(user_query)
+        else:
+            required_permission = "view_employee_details"
 
-        source = result["source"]
+        if not self.permissions.has_permission(
+            self.user_role,
+            required_permission
+        ):
+            return "Access denied. You do not have permission to access this information."
 
-        context = result["context"]
+        context = ""
 
-        print(f"\nData Source: {source}")
+        # SQL processing
+        if source == "sql":
 
-        # Step 2: Add user message to memory
-        self.memory.add_message(
-            "user",
-            user_query
-        )
+            if intent == "count_employees":
+                count = self.sql.get_employee_count()
+                context = f"Total employees: {count}"
 
-        # Step 3: Prepare Qwen messages
+        # RAG processing
+        elif source == "rag":
+
+            context = self.retriever.retrieve_context(
+                query=query,
+                top_k=5,
+                where=metadata_filter
+            )
+
+        history = self.memory.get_history()
+
         messages = [
-
             {
                 "role": "system",
-                "content": self.system_prompt
-            },
-
-            {
-                "role": "system",
-                "content": f"""
-Data source: {source}
-
-Relevant information:
-
-{context}
-"""
+                "content": (
+                    "You are a company AI assistant. "
+                    "Answer only using the provided company information. "
+                    "Never invent employee information. "
+                    "If information is unavailable, say so.\n\n"
+                    f"Company Data:\n{context}"
+                )
             }
-
         ]
 
-        messages.extend(
-            self.memory.get_history()
-        )
+        messages.extend(history)
 
-        # Step 4: Generate answer
-        response = chat(
+        messages.append({
+            "role": "user",
+            "content": query
+        })
 
-            model=self.model,
-
+        response = ollama.chat(
+            model=self.model_name,
             messages=messages
-
         )
 
-        answer = response.message.content
+        answer = response["message"]["content"]
 
-        # Step 5: Save assistant response
-        self.memory.add_message(
-            "assistant",
-            answer
-        )
+        self.memory.add_message("user", query)
+        self.memory.add_message("assistant", answer)
 
         return answer
-
-
-    def start(self):
-
-        print("\n" + "=" * 50)
-
-        print("       HR MANAGEMENT AI CHATBOT")
-
-        print("=" * 50)
-
-        print("Model:", self.model)
-
-        print("Type 'exit' to close.")
-
-        print("Type 'clear' to clear memory.")
-
-        while True:
-
-            user_query = input("\nYou: ").strip()
-
-            if user_query.lower() in [
-                "exit",
-                "quit",
-                "bye"
-            ]:
-
-                print("\nGoodbye!")
-
-                break
-
-            if user_query.lower() == "clear":
-
-                self.memory.clear_memory()
-
-                print("\nConversation memory cleared!")
-
-                continue
-
-            if not user_query:
-                continue
-
-            try:
-
-                answer = self.generate_answer(
-                    user_query
-                )
-
-                print("\nAI:", answer)
-
-            except Exception as error:
-
-                print("\nError:", error)
-
-
-if __name__ == "__main__":
-
-    chatbot = RAGLLM()
-
-    chatbot.start()

@@ -6,78 +6,43 @@ from database.vector_db import VectorDatabase
 class RAGRetriever:
 
     def __init__(self):
-
-        print("Initializing RAG Retriever...")
-
         self.embedding_model = EmbeddingModel()
-
         self.vector_db = VectorDatabase()
 
-        print("RAG Retriever initialized successfully!")
+    def retrieve(self, query, top_k=5, where=None):
+        """
+        Retrieve relevant employee documents.
 
-    def retrieve(self, query, top_k=5):
+        where:
+            Optional ChromaDB metadata filter.
+            Example: {"role": "HR"}
+        """
 
-        # Step 1: Convert user query into embedding
-        query_embedding = (
-            self.embedding_model.generate_single_embedding(query)
-        )
+        query_embedding = self.embedding_model.generate_embeddings(
+            [query]
+        )[0]
 
-        # Step 2: Search ChromaDB
         results = self.vector_db.search(
-            query_embedding,
-            n_results=top_k
+            query_embedding=query_embedding,
+            n_results=top_k,
+            where=where
         )
 
-        # Step 3: Extract retrieved documents
-        documents = results["documents"][0]
+        return results
 
-        metadatas = results["metadatas"][0]
-
-        distances = results["distances"][0]
-
-        # Step 4: Build retrieved information
-        retrieved_data = []
-
-        for index, document in enumerate(documents):
-
-            retrieved_data.append({
-
-                "document": document,
-
-                "metadata": metadatas[index],
-
-                "distance": distances[index]
-
-            })
-
-        return retrieved_data
-
-    def build_context(self, retrieved_data):
-
-        if not retrieved_data:
-
-            return "No relevant employee information was found."
-
-        context = ""
-
-        for index, item in enumerate(retrieved_data):
-
-            context += f"\nEmployee Record {index + 1}\n"
-
-            context += item["document"]
-
-            context += "\n"
-
-        return context
-
-    def retrieve_context(self, query, top_k=5):
-
-        retrieved_data = self.retrieve(
-            query,
-            top_k
+    def retrieve_context(self, query, top_k=5, where=None):
+        results = self.retrieve(
+            query=query,
+            top_k=top_k,
+            where=where
         )
 
-        context = self.build_context(retrieved_data)
+        documents = results.get("documents", [[]])[0]
+
+        if not documents:
+            return "No relevant employee records found."
+
+        context = "\n\n".join(documents)
 
         return context
 
@@ -86,27 +51,12 @@ if __name__ == "__main__":
 
     retriever = RAGRetriever()
 
-    user_query = input("\nEnter your search query: ")
+    print("\nTesting HR role filtering...\n")
 
-    results = retriever.retrieve(
-        user_query,
-        top_k=5
+    context = retriever.retrieve_context(
+        query="Find employees with HR role",
+        top_k=5,
+        where={"role": "HR"}
     )
 
-    print("\nRetrieved Employee Records")
-    print("=" * 50)
-
-    for index, item in enumerate(results):
-
-        print(f"\nResult {index + 1}")
-
-        print(item["document"])
-
-        print(
-            f"Cosine Distance: {item['distance']:.4f}"
-        )
-
-    print("\nFinal Retrieved Context")
-    print("=" * 50)
-
-    print(retriever.build_context(results))
+    print(context)
