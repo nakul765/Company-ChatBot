@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en" data-palette="nordic" data-mode="dark" data-anim="cursor-glow">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Company AI Chatbot</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-one"></div>
+    <div class="ambient-orb orb-two"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <div id="cursor-spotlight" class="cursor-spotlight" aria-hidden="true"></div>
+  <div id="cursor-ring" class="cursor-ring" aria-hidden="true"></div>
+
+  <div id="boot-screen" class="boot-screen" aria-live="polite">
+    <div class="glass-loader">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Initializing workspace...</span>
+    </div>
+  </div>
+
+  <main id="login-view" class="login-view hidden" aria-labelledby="login-heading">
+    <div class="login-topbar">
+      <div class="theme-picker-wrapper" data-picker="login">
+        <button
+          type="button"
+          id="login-palette-btn"
+          class="glass-pill-btn palette-trigger"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="login-palette-menu"
+        >
+          <span class="palette-swatch-dot" aria-hidden="true"></span>
+          <span class="palette-current-name">Nordic Glacier</span>
+        </button>
+        <div
+          id="login-palette-menu"
+          class="palette-dropdown glass-panel hidden"
+          role="menu"
+          aria-label="Select color palette"
+        ></div>
+      </div>
+
+      <button
+        type="button"
+        id="login-mode-toggle"
+        class="glass-pill-btn mode-toggle-btn"
+        aria-label="Switch between Light Mode and Dark Mode"
+      >
+        <span class="mode-indicator" aria-hidden="true"></span>
+        <span class="mode-label">Light Mode</span>
+      </button>
+    </div>
+
+    <section class="login-card glass-panel">
+      <div class="login-header">
+        <div class="brand-mark" aria-hidden="true">
+          <img src="/assets/icons/brand.svg" class="icon-adaptive" alt="" width="20" height="20">
+        </div>
+        <h1 id="login-heading" class="login-title">Company AI Chatbot</h1>
+        <p class="login-subtitle">Sign in with your assigned company credentials</p>
+      </div>
+
+      <div id="login-alert" class="alert alert-error hidden" role="alert" aria-live="polite"></div>
+
+      <form id="login-form" class="login-form" novalidate>
+        <div class="form-group">
+          <label for="username-input" class="form-label">Username</label>
+          <input
+            id="username-input"
+            name="username"
+            type="text"
+            class="form-input"
+            autocomplete="username"
+            placeholder="Enter your username"
+            required
+          >
+          <p id="username-error" class="field-error hidden" role="alert"></p>
+        </div>
+
+        <div class="form-group">
+          <label for="password-input" class="form-label">Password</label>
+          <div class="password-wrapper">
+            <input
+              id="password-input"
+              name="password"
+              type="password"
+              class="form-input password-input"
+              autocomplete="current-password"
+              placeholder="Enter your password"
+              required
+            >
+            <button
+              type="button"
+              id="toggle-password-btn"
+              class="password-toggle"
+              aria-label="Show password"
+              aria-pressed="false"
+            >
+              <img id="eye-icon" src="/assets/icons/eye.svg" class="icon-adaptive" alt="" width="16" height="16">
+            </button>
+          </div>
+          <p id="password-error" class="field-error hidden" role="alert"></p>
+        </div>
+
+        <button type="submit" id="login-submit-btn" class="btn btn-primary btn-block">
+          <span id="login-btn-spinner" class="spinner spinner-contrast hidden" aria-hidden="true"></span>
+          <span id="login-btn-text">Sign In</span>
+        </button>
+      </form>
+
+      <p class="login-footnote">Role-based access enforced by company server</p>
+    </section>
+  </main>
+
+  <div id="chat-view" class="app-shell hidden">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+    <aside id="sidebar" class="sidebar glass-sidebar" aria-label="Workspace navigation">
+      <div class="sidebar-top">
+        <button type="button" id="new-chat-btn" class="btn btn-secondary new-chat-btn">
+          <img src="/assets/icons/plus.svg" class="icon-adaptive" alt="" width="15" height="15">
+          <span>New Chat</span>
+        </button>
+        <button
+          type="button"
+          id="sidebar-close-btn"
+          class="icon-btn mobile-only"
+          aria-label="Close sidebar"
+        >
+          <img src="/assets/icons/sidebar.svg" class="icon-adaptive" alt="" width="16" height="16">
+        </button>
+      </div>
+
+      <div class="sidebar-body">
+        <div class="sidebar-section">
+          <p class="sidebar-section-title">Session Context</p>
+          <div class="context-card">
+            <div class="context-row">
+              <span class="context-label">Active Role</span>
+              <span id="sidebar-role-badge" class="role-badge">Employee</span>
+            </div>
+            <p id="sidebar-role-summary" class="context-description">
+              Own profile and permitted company information.
+            </p>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <p class="sidebar-section-title">Active Theme</p>
+          <div class="context-card">
+            <div class="context-row">
+              <span id="sidebar-theme-name" class="context-label">Nordic Glacier</span>
+              <span id="sidebar-anim-badge" class="anim-badge">Cursor FX</span>
+            </div>
+            <p id="sidebar-anim-description" class="context-description">
+              Interactive cursor glow and ambient glass motion enabled.
+            </p>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <p class="sidebar-section-title">Memory Mode</p>
+          <p class="sidebar-note">
+            Active session retains up to 10 recent messages. Select New Chat to reset context.
+          </p>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="user-avatar" aria-hidden="true">
+            <img src="/assets/icons/user.svg" class="icon-adaptive" alt="" width="16" height="16">
+          </div>
+          <div class="sidebar-user-meta">
+            <span id="sidebar-username" class="sidebar-username">user</span>
+            <span id="sidebar-user-role-text" class="sidebar-user-role">Employee</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="sidebar-logout-btn"
+          class="icon-btn"
+          title="Sign out"
+          aria-label="Sign out"
+        >
+          <img src="/assets/icons/logout.svg" class="icon-adaptive" alt="" width="16" height="16">
+        </button>
+      </div>
+    </aside>
+
+    <div class="workspace-main">
+      <header class="topbar glass-topbar">
+        <div class="topbar-left">
+          <button
+            type="button"
+            id="sidebar-toggle-btn"
+            class="icon-btn"
+            aria-label="Toggle sidebar"
+            aria-expanded="true"
+          >
+            <img src="/assets/icons/sidebar.svg" class="icon-adaptive" alt="" width="16" height="16">
+          </button>
+          <div class="topbar-brand">
+            <div class="topbar-logo-box" aria-hidden="true">
+              <img src="/assets/icons/brand.svg" class="icon-adaptive" alt="" width="16" height="16">
+            </div>
+            <span class="topbar-title">Company AI Chatbot</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="theme-picker-wrapper" data-picker="header">
+            <button
+              type="button"
+              id="header-palette-btn"
+              class="glass-pill-btn palette-trigger"
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-controls="header-palette-menu"
+            >
+              <span class="palette-swatch-dot" aria-hidden="true"></span>
+              <span class="palette-current-name">Nordic Glacier</span>
+            </button>
+            <div
+              id="header-palette-menu"
+              class="palette-dropdown glass-panel hidden"
+              role="menu"
+              aria-label="Select color palette"
+            ></div>
+          </div>
+
+          <button
+            type="button"
+            id="header-mode-toggle"
+            class="glass-pill-btn mode-toggle-btn"
+            aria-label="Switch between Light Mode and Dark Mode"
+          >
+            <span class="mode-indicator" aria-hidden="true"></span>
+            <span class="mode-label">Light Mode</span>
+          </button>
+
+          <div class="account-menu-wrapper">
+            <button
+              type="button"
+              id="account-menu-btn"
+              class="account-trigger"
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-controls="account-dropdown"
+            >
+              <span id="header-username" class="header-username">user</span>
+              <span id="header-role-badge" class="role-badge">Employee</span>
+            </button>
+
+            <div
+              id="account-dropdown"
+              class="account-dropdown glass-panel hidden"
+              role="menu"
+              aria-labelledby="account-menu-btn"
+            >
+              <div class="dropdown-header">
+                <p class="dropdown-label">Signed in as</p>
+                <p id="dropdown-username" class="dropdown-username">user</p>
+                <span id="dropdown-role-badge" class="role-badge">Employee</span>
+              </div>
+
+              <div class="dropdown-section">
+                <div class="dropdown-section-head">
+                  <img src="/assets/icons/shield.svg" class="icon-adaptive" alt="" width="13" height="13">
+                  <span>Role Permissions</span>
+                </div>
+                <ul id="dropdown-permissions-list" class="permissions-list"></ul>
+              </div>
+
+              <div class="dropdown-footer">
+                <button type="button" id="dropdown-logout-btn" class="dropdown-logout-btn" role="menuitem">
+                  <img src="/assets/icons/logout.svg" class="icon-adaptive" alt="" width="15" height="15">
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="chat-container">
+        <div id="chat-scroll-area" class="chat-scroll-area">
+          <div class="chat-column">
+            <section id="welcome-panel" class="welcome-panel glass-panel" aria-labelledby="welcome-heading">
+              <div class="welcome-badge">Company AI Workspace</div>
+              <h2 id="welcome-heading" class="welcome-title">How can I help you today?</h2>
+              <p id="welcome-description" class="welcome-description">
+                Ask questions about employee records, workforce metrics, or company information within your role permissions.
+              </p>
+              <div id="starter-prompts" class="starter-prompts" aria-label="Suggested questions"></div>
+            </section>
+
+            <div id="message-list" class="message-list" role="log" aria-live="polite"></div>
+
+            <div id="typing-indicator" class="message-row message-row-assistant hidden" aria-live="polite">
+              <div class="message-bubble message-assistant typing-bubble">
+                <span class="message-sender">Company AI</span>
+                <div class="typing-dots" aria-label="Generating response">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="composer-region">
+          <div class="chat-column">
+            <div id="chat-error-banner" class="alert alert-error chat-alert hidden" role="alert">
+              <span id="chat-error-text"></span>
+              <button type="button" id="chat-error-dismiss" class="alert-dismiss" aria-label="Dismiss error">
+                Dismiss
+              </button>
+            </div>
+
+            <form id="chat-form" class="composer-box glass-panel">
+              <label for="chat-input" class="sr-only">Message Company AI Chatbot</label>
+              <textarea
+                id="chat-input"
+                class="composer-input"
+                rows="1"
+                placeholder="Ask a question about employees or company data..."
+              ></textarea>
+              <button
+                type="submit"
+                id="send-btn"
+                class="send-btn"
+                aria-label="Send message"
+                disabled
+              >
+                <img src="/assets/icons/send.svg" class="icon-send" alt="" width="16" height="16">
+              </button>
+            </form>
+
+            <div class="composer-meta">
+              <span>Enter to send · Shift + Enter for new line</span>
+              <span id="composer-status-text">Role access enforced by server</span>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
