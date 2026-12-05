@@ -6,12 +6,12 @@ from retrieval.embedding_model import EmbeddingModel
 from database.vector_db import VectorDatabase
 
 
+# Sensitive fields that should not be stored in the vector database.
+# Email and salary are included for authorized Admin and HR queries.
 EXCLUDED_COLUMNS = {
-    "email",
     "phone",
     "date_of_birth",
     "dob",
-    "salary",
     "password",
     "aadhar",
     "aadhaar",
@@ -50,12 +50,10 @@ def create_metadata(row, index):
         "record_index": index
     }
 
-    # Your actual dataset has a role column.
     if pd.notna(row.get("role")):
 
         metadata["role"] = str(row["role"]).strip()
 
-    # Your actual dataset has an index column.
     if pd.notna(row.get("index")):
 
         metadata["employee_index"] = int(row["index"])
@@ -99,11 +97,8 @@ def main():
     print("\nCreating employee metadata...")
 
     metadatas = [
-
         create_metadata(row, index)
-
         for index, (_, row) in enumerate(df.iterrows())
-
     ]
 
     # Connect to ChromaDB
@@ -137,10 +132,14 @@ def main():
         vector_db.get_total_documents()
     )
 
+    print("\nSample employee document:")
+
+    if documents:
+        print(documents[0])
+
     print("\nSample metadata:")
 
     for metadata in metadatas[:5]:
-
         print(metadata)
 
 

@@ -1,6 +1,7 @@
 
 from auth.authentication import Authentication
-from llm.rag_llm import RAGLLM  
+from auth.permissions import Permissions
+from llm.rag_llm import RAGLLM
 
 
 def main():
@@ -24,12 +25,27 @@ def main():
         print("\nInvalid username or password.")
         return
 
+    # Validate the user's role
+    user_role = Permissions.normalize_role(user["role"])
+
+    if user_role is None:
+        print("\nAccess denied: Invalid user role.")
+        return
+
     print("\nLogin successful!")
     print("Welcome:", user["username"])
-    print("Your role:", user["role"])
+    print("Your role:", user_role)
+
+    # Display available permissions
+    user_permissions = Permissions.get_permissions(user_role)
+
+    print("\nYour available permissions:")
+
+    for permission in sorted(user_permissions):
+        print(" -", permission)
 
     # Initialize AI chatbot
-    chatbot = RAGLLM(user_role=user["role"])
+    chatbot = RAGLLM(user_role=user_role)
 
     print("\nCompany AI Assistant is ready!")
     print("Type 'exit' to quit.")
@@ -46,9 +62,13 @@ def main():
         if not query:
             continue
 
-        answer = chatbot.generate_answer(query)
+        try:
+            answer = chatbot.generate_answer(query)
+            print("\nAI:", answer)
 
-        print("\nAI:", answer)
+        except Exception as error:
+            print("\nAn error occurred while processing your query.")
+            print("Error:", error)
 
 
 if __name__ == "__main__":
