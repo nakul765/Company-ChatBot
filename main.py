@@ -45,7 +45,10 @@ def main():
         print(" -", permission)
 
     # Initialize AI chatbot
-    chatbot = RAGLLM(user_role=user_role)
+    chatbot = RAGLLM(
+        user_role=user_role,
+        employee_id=user["employee_id"]
+    )
 
     print("\nCompany AI Assistant is ready!")
     print("Type 'exit' to quit.")

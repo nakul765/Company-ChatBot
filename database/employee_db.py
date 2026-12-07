@@ -4,13 +4,32 @@ import pandas as pd
 from pathlib import Path
 
 
-# Project paths
+# ==========================================
+# PROJECT PATHS
+# ==========================================
+
 BASE_DIR = Path(__file__).resolve().parents[1]
 
-CSV_PATH = BASE_DIR / "data" / "Employee_cleaned.csv"
-
+CSV_PATH = BASE_DIR / "data" / "DataBase.csv"
 DB_PATH = BASE_DIR / "database" / "hr_database.db"
 
+TABLE_NAME = "employees"
+
+
+# ==========================================
+# DATABASE CONNECTION
+# ==========================================
+
+def get_connection():
+
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    return sqlite3.connect(DB_PATH)
+
+
+# ==========================================
+# CREATE DATABASE
+# ==========================================
 
 def create_database():
 
@@ -20,17 +39,49 @@ def create_database():
             f"Cleaned employee CSV not found: {CSV_PATH}"
         )
 
-    # Load cleaned employee data
+    # Load employee data
     df = pd.read_csv(CSV_PATH)
 
-    # Connect to SQLite database
-    conn = sqlite3.connect(DB_PATH)
+    # Remove accidental spaces from column names
+    df.columns = df.columns.str.strip()
+
+    # Required columns
+    required_columns = [
+        "first_name",
+        "last_name",
+        "email",
+        "salary"
+    ]
+
+    missing_columns = [
+        column for column in required_columns
+        if column not in df.columns
+    ]
+
+    if missing_columns:
+        raise ValueError(
+            f"Missing required CSV columns: {missing_columns}"
+        )
+
+    # Add login password column if it doesn't exist
+    if "login_password" not in df.columns:
+        df["login_password"] = ""
+
+    # Check important values
+    if df["email"].isna().any():
+        raise ValueError("Some employee records have missing emails.")
+
+    if df["email"].duplicated().any():
+        raise ValueError("Duplicate employee email addresses found.")
+
+    # Connect to database
+    conn = get_connection()
 
     try:
 
-        # Create employees table and insert records
+        # Import all employee records into one table
         df.to_sql(
-            "employees",
+            TABLE_NAME,
             conn,
             if_exists="replace",
             index=False
@@ -38,22 +89,29 @@ def create_database():
 
         print("\nDatabase created successfully!")
 
+        print(f"Table name: {TABLE_NAME}")
         print(f"Total employees inserted: {len(df)}")
+
+        print("Login password column: Available")
 
     finally:
         conn.close()
 
 
+# ==========================================
+# GET EMPLOYEE COUNT
+# ==========================================
+
 def get_employee_count():
 
-    conn = sqlite3.connect(DB_PATH)
+    conn = get_connection()
 
     try:
 
         cursor = conn.cursor()
 
         cursor.execute(
-            "SELECT COUNT(*) FROM employees"
+            f"SELECT COUNT(*) FROM {TABLE_NAME}"
         )
 
         result = cursor.fetchone()
@@ -64,16 +122,20 @@ def get_employee_count():
         conn.close()
 
 
+# ==========================================
+# GET TABLE COLUMNS
+# ==========================================
+
 def get_table_columns():
 
-    conn = sqlite3.connect(DB_PATH)
+    conn = get_connection()
 
     try:
 
         cursor = conn.cursor()
 
         cursor.execute(
-            "PRAGMA table_info(employees)"
+            f"PRAGMA table_info({TABLE_NAME})"
         )
 
         columns = cursor.fetchall()
@@ -84,14 +146,18 @@ def get_table_columns():
         conn.close()
 
 
+# ==========================================
+# GET SAMPLE EMPLOYEES
+# ==========================================
+
 def get_sample_employees():
 
-    conn = sqlite3.connect(DB_PATH)
+    conn = get_connection()
 
     try:
 
         df = pd.read_sql_query(
-            "SELECT * FROM employees LIMIT 5",
+            f"SELECT * FROM {TABLE_NAME} LIMIT 5",
             conn
         )
 
@@ -100,15 +166,19 @@ def get_sample_employees():
     finally:
         conn.close()
 
-    
+
+# ==========================================
+# LOAD ALL EMPLOYEE RECORDS
+# ==========================================
+
 def load_employee_records():
 
-    conn = sqlite3.connect(DB_PATH)
+    conn = get_connection()
 
     try:
 
         df = pd.read_sql_query(
-            "SELECT * FROM employees",
+            f"SELECT * FROM {TABLE_NAME}",
             conn
         )
 
@@ -118,23 +188,23 @@ def load_employee_records():
         conn.close()
 
 
+# ==========================================
+# MAIN
+# ==========================================
 
 def main():
 
     create_database()
 
-    print("\nDatabase verification")
-
-    print("----------------------------")
+    print("\nDATABASE VERIFICATION")
+    print("=" * 40)
 
     print("Employee count:", get_employee_count())
 
     print("\nDatabase columns:")
-
     print(get_table_columns())
 
     print("\nSample employee records:")
-
     print(get_sample_employees())
 
 

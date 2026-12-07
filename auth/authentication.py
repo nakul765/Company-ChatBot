@@ -1,130 +1,109 @@
 
 import sqlite3
-import hashlib
-import secrets
-import hmac
 from pathlib import Path
 
+
+# ==========================================
+# PROJECT PATHS
+# ==========================================
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 DB_PATH = BASE_DIR / "database" / "hr_database.db"
 
-PASSWORD_ITERATIONS = 200_000
 
+# ==========================================
+# AUTHENTICATION
+# ==========================================
 
 class Authentication:
 
     def __init__(self):
-        self.create_users_table()
-        self.create_default_users()
+        pass
 
     def get_connection(self):
         return sqlite3.connect(DB_PATH)
 
-    def hash_password(self, password, salt=None):
+    # ======================================
+    # VERIFY LOGIN
+    # ======================================
 
-        if salt is None:
-            salt = secrets.token_hex(16)
+    def verify_login(self, email, password):
 
-        password_hash = hashlib.pbkdf2_hmac(
-            "sha256",
-            password.encode("utf-8"),
-            salt.encode("utf-8"),
-            PASSWORD_ITERATIONS
-        ).hex()
+        email = email.strip().lower()
 
-        return password_hash, salt
-
-    def create_users_table(self):
-
-        with self.get_connection() as connection:
-            cursor = connection.cursor()
-
-            cursor.execute("""
-                CREATE TABLE IF NOT EXISTS users (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    username TEXT UNIQUE NOT NULL,
-                    password_hash TEXT NOT NULL,
-                    salt TEXT NOT NULL,
-                    role TEXT NOT NULL
-                )
-            """)
-
-    def create_user(self, username, password, role):
-
-        password_hash, salt = self.hash_password(password)
-
-        try:
-            with self.get_connection() as connection:
-                cursor = connection.cursor()
-
-                cursor.execute("""
-                    INSERT INTO users
-                    (username, password_hash, salt, role)
-                    VALUES (?, ?, ?, ?)
-                """, (username, password_hash, salt, role))
-
-            return True
-
-        except sqlite3.IntegrityError:
-            return False
-
-    def create_default_users(self):
-
-        default_users = [
-            ("admin", "admin123", "admin"),
-            ("manager", "manager123", "manager"),
-            ("hr", "hr123", "hr"),
-            ("employee", "employee123", "employee")
-        ]
-
-        for username, password, role in default_users:
-            self.create_user(username, password, role)
-
-    def verify_login(self, username, password):
-
-        with self.get_connection() as connection:
-            cursor = connection.cursor()
-
-            cursor.execute("""
-                SELECT username, password_hash, salt, role
-                FROM users
-                WHERE username = ?
-            """, (username,))
-
-            user = cursor.fetchone()
-
-        if user is None:
+        if not email or not password:
             return None
 
-        stored_username, stored_hash, salt, role = user
+        with self.get_connection() as connection:
 
-        entered_hash, _ = self.hash_password(password, salt)
+            cursor = connection.cursor()
 
-        if hmac.compare_digest(stored_hash, entered_hash):
+            cursor.execute("""
+                SELECT
+                    employee_id,
+                    first_name,
+                    last_name,
+                    email,
+                    login_role,
+                    account_status
+                FROM employees
+                WHERE LOWER(email) = ?
+                AND login_password = ?
+            """, (email, password))
 
-            return {
-                "username": stored_username,
-                "role": role
-            }
+            employee = cursor.fetchone()
 
-        return None
+        if employee is None:
+            return None
 
+        (
+            employee_id,
+            first_name,
+            last_name,
+            email,
+            role,
+            account_status
+        ) = employee
+
+        # Reject inactive accounts
+        if str(account_status).strip().lower() != "active":
+            return None
+
+        return {
+            "employee_id": employee_id,
+            "username": email,
+            "email": email,
+            "first_name": first_name,
+            "last_name": last_name,
+            "role": role
+        }
+
+
+# ==========================================
+# TEST AUTHENTICATION
+# ==========================================
 
 if __name__ == "__main__":
 
     auth = Authentication()
 
-    print("\nAuthentication module initialized.")
+    print("\nREFLEX LOGIN SYSTEM")
+    print("=" * 35)
 
-    username = input("Username: ").strip()
+    email = input("Email: ").strip()
     password = input("Password: ")
 
-    user = auth.verify_login(username, password)
+    user = auth.verify_login(email, password)
 
     if user:
+
         print("\nLogin successful!")
-        print("Username:", user["username"])
+
+        print("Employee ID:", user["employee_id"])
+        print("Name:", user["first_name"], user["last_name"])
+        print("Email:", user["email"])
         print("Role:", user["role"])
+
     else:
-        print("\nInvalid username or password.")
+
+        print("\nInvalid email or password.")

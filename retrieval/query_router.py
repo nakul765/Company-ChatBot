@@ -22,6 +22,26 @@ class QueryRouter:
         "Employee": r"\brole\s+(?:of\s+)?employees?\b|\bemployees?\s+role\b"
     }
 
+    
+    COMPANY_INFORMATION_PATTERNS = [
+        r"\bwhat\s+(?:does|do|is)\s+(?:my|our|the)\s+company(?:\s+do)?\b",
+        r"\bwhat\s+is\s+(?:my|our|the)?\s*company\b",
+        r"\bcompany\s+(?:info|information|details|overview|profile|background)\b",
+        r"\btell\s+me\s+about\s+(?:my|our|the)?\s*company\b",
+        r"\b(?:main|primary)\s+(?:business|services|products)\b",
+        r"\bwhat\s+(?:products|services)\s+does\s+(?:my|our|the)\s+company\s+offer\b",
+        r"\bwhat\s+business\s+is\s+(?:my|our|the)\s+company\s+in\b",
+        r"\bwhat\s+does\s+the\s+company\s+specialize\s+in\b"
+    ]
+
+
+    def is_company_information_query(self, query):
+
+        return any(
+            re.search(pattern, query, re.IGNORECASE)
+            for pattern in self.COMPANY_INFORMATION_PATTERNS
+        )
+
     def extract_employee_name(self, query):
 
         patterns = [
@@ -45,6 +65,14 @@ class QueryRouter:
         if not query_lower:
             return {
                 "intent": "general",
+                "source": "rag",
+                "filter": None
+            }
+
+        # Company information questions
+        if self.is_company_information_query(query_lower):
+            return {
+                "intent": "company_information",
                 "source": "rag",
                 "filter": None
             }
@@ -208,7 +236,11 @@ if __name__ == "__main__":
         "What is the average salary?",
         "Find employees earning more than 50000",
         "What is the email address of Chhaya Parmar?",
-        "Tell me about company policies"
+        "Tell me about company policies",
+        "What does my company do?",
+        "What is our company?",
+        "Tell me about our company",
+        "What services does our company offer?"
     ]
 
     for query in test_queries:
