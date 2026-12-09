@@ -5,3 +5,5 @@ __pycache__/
 *.pyc
 *.sqlite3
 .DS_Store
+database/chroma_db/
+database/__pycache__

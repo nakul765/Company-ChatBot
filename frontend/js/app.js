@@ -23,51 +23,6 @@
       animLabel: "No FX",
       animDescription: "Zero extra animations for maximum speed and focus."
     },
-    slate: {
-      id: "slate",
-      name: "Slate & Cobalt",
-      swatchDark: "#3b82f6",
-      swatchBase: "#0b0f19",
-      anim: "subtle-motion",
-      animLabel: "Subtle",
-      animDescription: "Soft ambient backdrop and smooth transitions without cursor FX."
-    },
-    stone: {
-      id: "stone",
-      name: "Warm Stone",
-      swatchDark: "#f59e0b",
-      swatchBase: "#121110",
-      anim: "none",
-      animLabel: "No FX",
-      animDescription: "Zero extra animations for calm, distraction-free reading."
-    },
-    indigo: {
-      id: "indigo",
-      name: "Royal Indigo",
-      swatchDark: "#6366f1",
-      swatchBase: "#090914",
-      anim: "cursor-glow",
-      animLabel: "Cursor FX",
-      animDescription: "Interactive cursor ring and deep ambient glass motion enabled."
-    },
-    emerald: {
-      id: "emerald",
-      name: "Emerald & Champagne",
-      swatchDark: "#10b981",
-      swatchBase: "#06100d",
-      anim: "subtle-motion",
-      animLabel: "Subtle",
-      animDescription: "Soft ambient backdrop and smooth transitions without cursor FX."
-    },
-    gold: {
-      id: "gold",
-      name: "Midnight Gold",
-      swatchDark: "#d4af37",
-      swatchBase: "#08080a",
-      anim: "cursor-glow",
-      animLabel: "Cursor FX",
-      animDescription: "Warm spotlight, precision cursor ring, and subtle glass motion."
-    },
     crimson: {
       id: "crimson",
       name: "Crimson & Carbon",
